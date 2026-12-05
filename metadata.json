@@ -1,0 +1,6 @@
+{
+  "name": "Daily Quest",
+  "description": "A cozy pixel-art co-op daily task adventure where you and a friend complete daily quests together and climb floating sky islands to reach the castle.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,302 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny everything unless explicitly allowed below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Hardened Helpers (compact to stay well under CEL's 1000-expr limit) ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidRoomId(roomId) {
+      return roomId is string && roomId.size() == 6 && roomId.matches('^[A-Z0-9]{6}$');
+    }
+
+    function isValidTs(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidCoord(v) {
+      return v is number && v >= 0.0 && v <= 1.0;
+    }
+
+    function isBoundedStrList(arr, minLen, maxLen) {
+      return arr is list &&
+             arr.size() >= minLen &&
+             arr.size() <= maxLen &&
+             (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 128));
+    }
+
+    // --- Entity Validation Blueprints (Anti-Update-Gap) ---
+
+    function isValidUserProfile(d) {
+      let allowed = [
+        'userId', 'displayName', 'activeRoomId', 'totalStars',
+        'questsCompleted', 'soundEnabled', 'createdAt', 'updatedAt'
+      ];
+      return d.keys().hasAll(allowed) &&
+             d.keys().hasOnly(allowed) &&
+             isValidId(d.userId) &&
+             d.displayName is string && d.displayName.size() >= 1 && d.displayName.size() <= 40 &&
+             isValidRoomId(d.activeRoomId) &&
+             d.totalStars is int && d.totalStars >= 0 && d.totalStars <= 1000000 &&
+             d.questsCompleted is int && d.questsCompleted >= 0 && d.questsCompleted <= 100000 &&
+             d.soundEnabled is bool &&
+             isValidTs(d.createdAt) &&
+             isValidTs(d.updatedAt);
+    }
+
+    function isValidQuestRoom(d) {
+      let req = [
+        'hostUid', 'memberUids', 'taskIds', 'hostName', 'guestName',
+        'hostCompletedCount', 'guestCompletedCount', 'totalTaskGoal',
+        'rewardStars', 'rewardClaimed', 'collectedCoins',
+        'hostPosX', 'hostPosY', 'guestPosX', 'guestPosY',
+        'status', 'createdAt', 'updatedAt'
+      ];
+      let hasGuest = 'guestUid' in d;
+      return d.keys().hasAll(req) &&
+             d.keys().hasOnly(req.concat(['guestUid'])) &&
+             isValidId(d.hostUid) &&
+             (!hasGuest || isValidId(d.guestUid)) &&
+             isBoundedStrList(d.memberUids, 1, 2) &&
+             d.memberUids[0] == d.hostUid &&
+             (d.memberUids.size() == 1 || (hasGuest && d.memberUids[1] == d.guestUid && d.guestUid != d.hostUid)) &&
+             isBoundedStrList(d.taskIds, 0, 12) &&
+             d.hostName is string && d.hostName.size() >= 1 && d.hostName.size() <= 30 &&
+             d.guestName is string && d.guestName.size() >= 1 && d.guestName.size() <= 30 &&
+             d.hostCompletedCount is int && d.hostCompletedCount >= 0 && d.hostCompletedCount <= 20 &&
+             d.guestCompletedCount is int && d.guestCompletedCount >= 0 && d.guestCompletedCount <= 20 &&
+             d.totalTaskGoal is int && d.totalTaskGoal >= 1 && d.totalTaskGoal <= 20 &&
+             d.rewardStars is int && d.rewardStars >= 0 && d.rewardStars <= 500 &&
+             d.rewardClaimed is bool &&
+             isBoundedStrList(d.collectedCoins, 0, 10) &&
+             isValidCoord(d.hostPosX) && isValidCoord(d.hostPosY) &&
+             isValidCoord(d.guestPosX) && isValidCoord(d.guestPosY) &&
+             d.status in ['waiting', 'active', 'completed'] &&
+             isValidTs(d.createdAt) &&
+             isValidTs(d.updatedAt);
+    }
+
+    function sameGuestField(inc, cur) {
+      return (!('guestUid' in cur) && !('guestUid' in inc)) ||
+             (('guestUid' in cur) && ('guestUid' in inc) && inc.guestUid == cur.guestUid);
+    }
+
+    function isRoomJoinAction(inc, cur, uid, changed) {
+      return !(uid in cur.memberUids) &&
+             cur.status == 'waiting' && cur.memberUids.size() == 1 && !('guestUid' in cur) &&
+             ('guestUid' in inc) && inc.guestUid == uid &&
+             inc.memberUids.size() == 2 &&
+             inc.memberUids[0] == cur.hostUid && inc.memberUids[1] == uid &&
+             inc.status == 'active' &&
+             changed.hasOnly(['guestUid', 'guestName', 'memberUids', 'status', 'updatedAt']);
+    }
+
+    function isRoomMemberAction(inc, cur, uid, changed) {
+      return cur.status != 'completed' &&
+             sameGuestField(inc, cur) &&
+             inc.memberUids == cur.memberUids &&
+             (
+               (uid == cur.hostUid && cur.memberUids.size() == 1 &&
+                changed.hasOnly([
+                  'hostName', 'guestName', 'taskIds', 'hostCompletedCount', 'guestCompletedCount',
+                  'collectedCoins', 'hostPosX', 'hostPosY', 'guestPosX', 'guestPosY',
+                  'rewardClaimed', 'status', 'updatedAt'
+                ])) ||
+               (uid == cur.hostUid && cur.memberUids.size() == 2 &&
+                changed.hasOnly([
+                  'hostName', 'taskIds', 'hostCompletedCount', 'collectedCoins',
+                  'hostPosX', 'hostPosY', 'rewardClaimed', 'status', 'updatedAt'
+                ])) ||
+               (('guestUid' in cur) && uid == cur.guestUid && cur.memberUids.size() == 2 &&
+                changed.hasOnly([
+                  'guestName', 'guestCompletedCount', 'collectedCoins',
+                  'guestPosX', 'guestPosY', 'rewardClaimed', 'status', 'updatedAt'
+                ]))
+             );
+    }
+
+    function isRoomResetAction(inc, cur, uid, changed) {
+      return uid == cur.hostUid &&
+             sameGuestField(inc, cur) &&
+             inc.memberUids == cur.memberUids &&
+             inc.hostCompletedCount == 0 && inc.guestCompletedCount == 0 &&
+             inc.collectedCoins.size() == 0 && inc.rewardClaimed == false &&
+             inc.status == (cur.memberUids.size() == 2 ? 'active' : 'waiting') &&
+             changed.hasOnly([
+               'hostCompletedCount', 'guestCompletedCount', 'collectedCoins',
+               'hostPosX', 'hostPosY', 'guestPosX', 'guestPosY',
+               'rewardClaimed', 'status', 'updatedAt'
+             ]);
+    }
+
+    function canUpdateRoom(inc, cur, uid) {
+      let changed = inc.diff(cur).affectedKeys();
+      return inc.hostUid == cur.hostUid &&
+             inc.createdAt == cur.createdAt &&
+             inc.totalTaskGoal == cur.totalTaskGoal &&
+             inc.rewardStars == cur.rewardStars &&
+             (
+               isRoomJoinAction(inc, cur, uid, changed) ||
+               isRoomMemberAction(inc, cur, uid, changed) ||
+               isRoomResetAction(inc, cur, uid, changed)
+             );
+    }
+
+    function isValidQuestTask(d) {
+      let req = [
+        'roomId', 'hostUid', 'memberUids', 'title', 'starReward',
+        'sortOrder', 'bonusLocked', 'completedByHost', 'completedByGuest',
+        'createdAt', 'updatedAt'
+      ];
+      return d.keys().hasAll(req) &&
+             d.keys().hasOnly(req) &&
+             isValidRoomId(d.roomId) &&
+             isValidId(d.hostUid) &&
+             isBoundedStrList(d.memberUids, 1, 2) &&
+             d.memberUids[0] == d.hostUid &&
+             d.title is string && d.title.size() >= 1 && d.title.size() <= 60 &&
+             d.starReward is int && d.starReward >= 1 && d.starReward <= 100 &&
+             d.sortOrder is int && d.sortOrder >= 0 && d.sortOrder <= 50 &&
+             d.bonusLocked is bool &&
+             d.completedByHost is bool &&
+             d.completedByGuest is bool &&
+             isValidTs(d.createdAt) &&
+             isValidTs(d.updatedAt);
+    }
+
+    function isTaskJoinSync(inc, cur, uid, roomId, changed) {
+      return !(uid in cur.memberUids) && cur.memberUids.size() == 1 &&
+             inc.memberUids.size() == 2 &&
+             inc.memberUids[0] == cur.hostUid && inc.memberUids[1] == uid &&
+             changed.hasOnly(['memberUids', 'updatedAt']) &&
+             getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.guestUid == uid;
+    }
+
+    function isTaskMemberAction(inc, cur, uid, changed) {
+      return inc.memberUids == cur.memberUids &&
+             (
+               (uid == cur.hostUid && cur.memberUids.size() == 1 &&
+                changed.hasOnly([
+                  'title', 'starReward', 'sortOrder', 'bonusLocked',
+                  'completedByHost', 'completedByGuest', 'updatedAt'
+                ])) ||
+               (uid == cur.hostUid && cur.memberUids.size() == 2 &&
+                changed.hasOnly([
+                  'title', 'starReward', 'sortOrder', 'bonusLocked',
+                  'completedByHost', 'updatedAt'
+                ])) ||
+               (uid == cur.hostUid && cur.memberUids.size() == 2 &&
+                inc.completedByHost == false && inc.completedByGuest == false &&
+                changed.hasOnly(['completedByHost', 'completedByGuest', 'updatedAt'])) ||
+               ((uid in cur.memberUids) && uid != cur.hostUid &&
+                changed.hasOnly(['completedByGuest', 'updatedAt']))
+             );
+    }
+
+    function canUpdateTask(inc, cur, uid, roomId) {
+      let changed = inc.diff(cur).affectedKeys();
+      return inc.roomId == cur.roomId &&
+             inc.hostUid == cur.hostUid &&
+             inc.createdAt == cur.createdAt &&
+             (isTaskMemberAction(inc, cur, uid, changed) || isTaskJoinSync(inc, cur, uid, roomId, changed));
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Private user profiles (owner-only isolation)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(request.resource.data) &&
+                       request.resource.data.userId == request.auth.uid;
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(request.resource.data) &&
+                       request.auth.uid == userId &&
+                       request.resource.data.userId == resource.data.userId &&
+                       request.resource.data.createdAt == resource.data.createdAt &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                         'displayName', 'activeRoomId', 'totalStars',
+                         'questsCompleted', 'soundEnabled', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // 2. Shared 2-player co-op quest rooms
+    match /rooms/{roomId} {
+      allow get: if isSignedIn() &&
+                    isValidRoomId(roomId) &&
+                    (request.auth.uid in resource.data.memberUids ||
+                     (resource.data.status == 'waiting' && resource.data.memberUids.size() == 1));
+
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if isSignedIn() &&
+                       isValidRoomId(roomId) &&
+                       isValidQuestRoom(request.resource.data) &&
+                       request.resource.data.hostUid == request.auth.uid &&
+                       !('guestUid' in request.resource.data) &&
+                       request.resource.data.memberUids.size() == 1 &&
+                       request.resource.data.memberUids[0] == request.auth.uid &&
+                       request.resource.data.status == 'waiting' &&
+                       request.resource.data.rewardClaimed == false;
+
+      allow update: if isSignedIn() &&
+                       isValidRoomId(roomId) &&
+                       isValidQuestRoom(request.resource.data) &&
+                       canUpdateRoom(request.resource.data, resource.data, request.auth.uid);
+
+      allow delete: if isSignedIn() && isValidRoomId(roomId) && request.auth.uid == resource.data.hostUid;
+
+      // 3. Denormalized tasks subcollection inside a room
+      match /tasks/{taskId} {
+        allow get: if isSignedIn() &&
+                      isValidRoomId(roomId) &&
+                      isValidId(taskId) &&
+                      request.auth.uid in resource.data.memberUids;
+
+        // Flat evaluation — zero get() calls; client MUST filter whereArrayContains("memberUids", uid)
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidRoomId(roomId) &&
+                         isValidId(taskId) &&
+                         isValidQuestTask(request.resource.data) &&
+                         request.resource.data.roomId == roomId &&
+                         request.resource.data.hostUid == request.auth.uid &&
+                         request.auth.uid in request.resource.data.memberUids &&
+                         existsAfter(/databases/$(database)/documents/rooms/$(roomId)) &&
+                         getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == request.auth.uid &&
+                         request.resource.data.memberUids == getAfter(/databases/$(database)/documents/rooms/$(roomId)).data.memberUids;
+
+        allow update: if isSignedIn() &&
+                         isValidRoomId(roomId) &&
+                         isValidId(taskId) &&
+                         isValidQuestTask(request.resource.data) &&
+                         canUpdateTask(request.resource.data, resource.data, request.auth.uid, roomId);
+
+        allow delete: if isSignedIn() &&
+                         isValidRoomId(roomId) &&
+                         isValidId(taskId) &&
+                         request.auth.uid == resource.data.hostUid;
+      }
+    }
+  }
+}

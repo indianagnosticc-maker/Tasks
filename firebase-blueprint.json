@@ -1,0 +1,241 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private user profile storing display name, active co-op quest room ID, star balance, completed quest streak, and sound preference.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the user (immutable)."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Short player display name (1 to 40 characters)."
+        },
+        "activeRoomId": {
+          "type": "string",
+          "description": "Active 6-character uppercase alphanumeric co-op room code."
+        },
+        "totalStars": {
+          "type": "integer",
+          "description": "Cumulative stars earned across daily quests (0 to 1000000)."
+        },
+        "questsCompleted": {
+          "type": "integer",
+          "description": "Total completed daily quests count (0 to 100000)."
+        },
+        "soundEnabled": {
+          "type": "boolean",
+          "description": "Whether retro 8-bit sound effects are enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "activeRoomId",
+        "totalStars",
+        "questsCompleted",
+        "soundEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuestRoom": {
+      "title": "Co-op Quest Room",
+      "description": "Shared 2-player Daily Quest adventure room containing player progress, castle journey positions, collected star coins, and reward claim status.",
+      "type": "object",
+      "properties": {
+        "hostUid": {
+          "type": "string",
+          "description": "UID of Player 1 (host who created the room, immutable)."
+        },
+        "guestUid": {
+          "type": "string",
+          "description": "Optional UID of Player 2 (friend who joined via room code)."
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Bounded list (1 to 2 items) of member Firebase UIDs."
+        },
+        "taskIds": {
+          "type": "array",
+          "description": "Bounded list (0 to 12 items) of task document IDs in the room subcollection."
+        },
+        "hostName": {
+          "type": "string",
+          "description": "Display label for Player 1 (1 to 30 characters)."
+        },
+        "guestName": {
+          "type": "string",
+          "description": "Display label for Player 2 (1 to 30 characters)."
+        },
+        "hostCompletedCount": {
+          "type": "integer",
+          "description": "Number of main/bonus tasks completed by Player 1 (0 to 20)."
+        },
+        "guestCompletedCount": {
+          "type": "integer",
+          "description": "Number of main/bonus tasks completed by Player 2 (0 to 20)."
+        },
+        "totalTaskGoal": {
+          "type": "integer",
+          "description": "Target tasks needed to unlock the castle reward (1 to 20)."
+        },
+        "rewardStars": {
+          "type": "integer",
+          "description": "Bonus star reward awarded to both players upon completion (0 to 500)."
+        },
+        "rewardClaimed": {
+          "type": "boolean",
+          "description": "Whether the +50 bonus reward has been claimed for the current run."
+        },
+        "collectedCoins": {
+          "type": "array",
+          "description": "Bounded list (0 to 10 items) of collected floating star coin IDs."
+        },
+        "hostPosX": {
+          "type": "number",
+          "description": "Normalized horizontal position of Player 1 (0.0 to 1.0)."
+        },
+        "hostPosY": {
+          "type": "number",
+          "description": "Normalized vertical position of Player 1 (0.0 to 1.0)."
+        },
+        "guestPosX": {
+          "type": "number",
+          "description": "Normalized horizontal position of Player 2 (0.0 to 1.0)."
+        },
+        "guestPosY": {
+          "type": "number",
+          "description": "Normalized vertical position of Player 2 (0.0 to 1.0)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["waiting", "active", "completed"],
+          "description": "Current lifecycle status of the daily quest room."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when room was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest room update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "hostUid",
+        "memberUids",
+        "taskIds",
+        "hostName",
+        "guestName",
+        "hostCompletedCount",
+        "guestCompletedCount",
+        "totalTaskGoal",
+        "rewardStars",
+        "rewardClaimed",
+        "collectedCoins",
+        "hostPosX",
+        "hostPosY",
+        "guestPosX",
+        "guestPosY",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuestTask": {
+      "title": "Daily Quest Task",
+      "description": "Individual habit or task inside a co-op quest room, with denormalized memberUids for fast secure listing.",
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "description": "Parent 6-character room ID (immutable)."
+        },
+        "hostUid": {
+          "type": "string",
+          "description": "Room host UID (immutable)."
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "Denormalized bounded list (1 to 2 items) of member UIDs."
+        },
+        "title": {
+          "type": "string",
+          "description": "Task title (1 to 60 characters)."
+        },
+        "starReward": {
+          "type": "integer",
+          "description": "Star reward for completing the task (1 to 100)."
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Display ordering index (0 to 50)."
+        },
+        "bonusLocked": {
+          "type": "boolean",
+          "description": "True if this is the bonus task that unlocks after 5 daily tasks."
+        },
+        "completedByHost": {
+          "type": "boolean",
+          "description": "Whether Player 1 completed this task."
+        },
+        "completedByGuest": {
+          "type": "boolean",
+          "description": "Whether Player 2 completed this task."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when task was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest task update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "roomId",
+        "hostUid",
+        "memberUids",
+        "title",
+        "starReward",
+        "sortOrder",
+        "bonusLocked",
+        "completedByHost",
+        "completedByGuest",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and cumulative star balance scoped strictly to the owning UID."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/QuestRoom" },
+      "description": "Co-op Daily Quest room shared between Player 1 (host) and Player 2 (guest)."
+    },
+    "/rooms/{roomId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/QuestTask" },
+      "description": "Daily quest tasks inside a shared co-op room with denormalized memberUids."
+    }
+  }
+}

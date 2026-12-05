@@ -1,0 +1,117 @@
+<resources>
+    <string name="app_name">Daily Quest</string>
+
+    <!-- Header & HUD -->
+    <string name="daily_quest_title">Daily Quest</string>
+    <string name="daily_quest_subtitle">Complete %1$d tasks together!</string>
+    <string name="daily_quest_subtitle_ready">Goal reached! Reach the castle!</string>
+    <string name="daily_quest_subtitle_claimed">Quest complete! +%1$d★ claimed</string>
+    <string name="progress_fraction">%1$d / %2$d</string>
+
+    <string name="journey_banner_title">You\'re on a journey!</string>
+    <string name="journey_banner_subtitle">Complete tasks to reach the goal!</string>
+    <string name="journey_banner_halfway_title">You\'re halfway there!</string>
+    <string name="journey_banner_halfway_subtitle">Keep going up the sky islands!</string>
+    <string name="journey_banner_unlocked_title">Bonus task unlocked!</string>
+    <string name="journey_banner_unlocked_subtitle">Head to the castle to claim +50★!</string>
+    <string name="journey_banner_complete_title">Castle reached together!</string>
+    <string name="journey_banner_complete_subtitle">Amazing teamwork today!</string>
+
+    <string name="tasks_header_format">Tasks</string>
+    <string name="tasks_count_format">(%1$d/%2$d)</string>
+    <string name="star_reward_format">+%1$d</string>
+
+    <!-- Default Tasks (matching reference image) -->
+    <string name="default_task_study">Study for 30 mins</string>
+    <string name="default_task_water">Drink water</string>
+    <string name="default_task_outside">Go outside</string>
+    <string name="default_task_read">Read a book</string>
+    <string name="default_task_exercise">Exercise</string>
+    <string name="default_task_productive">Be productive!</string>
+
+    <!-- Players -->
+    <string name="player_you">You</string>
+    <string name="player_friend">Friend</string>
+    <string name="player_tag_p1">P1</string>
+    <string name="player_tag_p2">P2</string>
+
+    <!-- Bottom HUD -->
+    <string name="rewards_label">Rewards:</string>
+    <string name="rewards_value">+%1$d (Both)</string>
+    <string name="rewards_claim_now">Claim +%1$d (Both)!</string>
+    <string name="rewards_claimed_badge">Claimed +%1$d ✓</string>
+    <string name="tooltip_reach_top">Reach the top\ntogether!</string>
+    <string name="tooltip_castle_open">Portal is open!\nJump inside!</string>
+    <string name="sign_start">Start</string>
+
+    <!-- Auth Screen -->
+    <string name="auth_tagline">Complete daily tasks together and climb the floating sky islands to the fairy castle.</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_signing_in">Signing in…</string>
+    <string name="auth_sync_note">Cloud-synced tasks, stars &amp; live 2-player co-op rooms</string>
+    <string name="auth_error_missing_config">Google Sign-In configuration missing.</string>
+    <string name="auth_error_generic">Sign in failed. Please try again.</string>
+
+    <!-- Dialogs & Actions -->
+    <string name="coop_dialog_title">Play Together</string>
+    <string name="coop_room_code_label">Your Co-op Room Code</string>
+    <string name="coop_copy_code">Copy</string>
+    <string name="coop_copied_msg">Room code %1$s copied!</string>
+    <string name="coop_share_hint">Share this 6-letter code so a friend can join your world in real time.</string>
+    <string name="coop_connected_status">Connected with %1$s</string>
+    <string name="coop_waiting_status">Waiting for friend to join…</string>
+    <string name="coop_join_label">Join Friend\'s Room</string>
+    <string name="coop_join_placeholder">Enter 6-char code</string>
+    <string name="coop_join_button">Join Room</string>
+    <string name="coop_pass_play_title">Solo Pass &amp; Play Control</string>
+    <string name="coop_pass_play_desc">Switch active character on this device while waiting for a friend.</string>
+    <string name="coop_control_p1">Move P1 (You)</string>
+    <string name="coop_control_p2">Move P2 (Friend)</string>
+    <string name="coop_new_room_button">Start My Own Room</string>
+
+    <string name="menu_dialog_title">Quest Hub</string>
+    <string name="menu_total_stars">Total Stars: %1$d ★</string>
+    <string name="menu_quests_done">Quests Completed: %1$d</string>
+    <string name="menu_add_task_title">Add Custom Task</string>
+    <string name="menu_task_name_hint">Task title (e.g. Meditate 10m)</string>
+    <string name="menu_task_reward_label">Stars: +%1$d</string>
+    <string name="menu_add_task_button">Add Task</string>
+    <string name="menu_sign_out">Sign Out</string>
+    <string name="menu_close">Close</string>
+
+    <string name="reset_dialog_title">Reset Daily Quest?</string>
+    <string name="reset_dialog_body">This resets all task checkmarks, floating star coins, and moves both players back to Start for a fresh day.</string>
+    <string name="reset_confirm">Reset Quest</string>
+    <string name="cancel">Cancel</string>
+
+    <string name="victory_title">Quest Complete!</string>
+    <string name="victory_body">You and %1$s conquered today\'s tasks and reached the fairy castle together!</string>
+    <string name="victory_claim_button">Claim +%1$d ★ (Both)</string>
+    <string name="victory_already_claimed">Reward Claimed! Keep Exploring</string>
+    <string name="victory_play_again">Start New Day</string>
+
+    <string name="rewards_info_title">Co-op Castle Reward</string>
+    <string name="rewards_info_body">Complete %1$d tasks together (%2$d/%1$d done) to unlock the bonus task and claim +%3$d bonus stars for both players at the castle!</string>
+
+    <string name="loading_world">Loading your sky islands…</string>
+    <string name="retry">Retry</string>
+    <string name="error_locked_bonus">Complete all 5 daily tasks first to unlock this bonus task!</string>
+    <string name="error_invalid_room_code">Please enter a valid 6-character room code.</string>
+    <string name="error_room_not_found">Room not found or already full.</string>
+
+    <!-- Accessibility Content Descriptions -->
+    <string name="cd_move_left">Move character left</string>
+    <string name="cd_move_right">Move character right</string>
+    <string name="cd_jump">Jump</string>
+    <string name="cd_sound_on">Sound effects on, tap to mute</string>
+    <string name="cd_sound_off">Sound effects muted, tap to unmute</string>
+    <string name="cd_refresh_tasks">Reset daily tasks</string>
+    <string name="cd_avatar_you">Player 1 You pixel avatar</string>
+    <string name="cd_avatar_friend">Player 2 Friend pixel avatar</string>
+    <string name="cd_task_complete">Completed</string>
+    <string name="cd_task_incomplete">Not completed</string>
+    <string name="cd_task_locked">Locked bonus task</string>
+    <string name="cd_sky_background">Dreamy twilight pixel-art starry sky background</string>
+    <string name="cd_delete_task">Delete custom task</string>
+    <string name="cd_open_menu">Open Quest Hub menu</string>
+</resources>
